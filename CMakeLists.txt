@@ -35,7 +35,20 @@ cme_options(splice "SPLICE_TESTS OFF")
 cme_find_package(splice REQUIRED)
 if(TARGET splice AND NOT DEFINED ALEF_SPLICE_FLAGGED)
   set(ALEF_SPLICE_FLAGGED ON)
-  target_compile_options(splice PUBLIC
+  # splice installed comes as an alias of its imported target, which takes
+  # no options by the alias' name, and no PUBLIC ones: its interface options,
+  # which its module interfaces are compiled with in this build
+  set(alef_splice_target splice)
+  get_target_property(alef_splice_aliased splice ALIASED_TARGET)
+  if(alef_splice_aliased)
+    set(alef_splice_target ${alef_splice_aliased})
+  endif()
+  get_target_property(alef_splice_imported ${alef_splice_target} IMPORTED)
+  set(alef_splice_scope PUBLIC)
+  if(alef_splice_imported)
+    set(alef_splice_scope INTERFACE)
+  endif()
+  target_compile_options(${alef_splice_target} ${alef_splice_scope}
     $<$<AND:$<COMPILE_LANG_AND_ID:CXX,Clang>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,23>>:-fno-experimental-new-constant-interpreter>)
 endif()
 
