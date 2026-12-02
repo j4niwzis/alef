@@ -15,7 +15,7 @@ project(alef VERSION 0.1.1 LANGUAGES CXX)
 # The bound on the steps of one constant evaluation, for alef and for what
 # imports it: enough for the tables. The constexpr tests, which read whole
 # test files while compiled, ask for more.
-set(ALEF_CONSTEXPR_STEPS 300000000 CACHE STRING
+set(ALEF_CONSTEXPR_STEPS 100000000 CACHE STRING
   "clang's -fconstexpr-steps for alef and what imports it")
 
 # splice: the variant and the visiting, alef's one dependency -- with alef's
@@ -166,9 +166,39 @@ message(STATUS "alef: ${alef_said}")
 add_library(alef)
 target_sources(alef PUBLIC FILE_SET CXX_MODULES BASE_DIRS src FILES ${alef_files})
 target_compile_features(alef PUBLIC cxx_std_26)
-target_compile_options(alef PUBLIC
-  $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fconstexpr-steps=${ALEF_CONSTEXPR_STEPS}>
-  $<$<AND:$<COMPILE_LANG_AND_ID:CXX,Clang>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,23>>:-fno-experimental-new-constant-interpreter>)
+# Its constexpr flags.
+set(alef_constexpr_flags
+  "$<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fconstexpr-steps=${ALEF_CONSTEXPR_STEPS}>"
+  "$<$<AND:$<COMPILE_LANG_AND_ID:CXX,Clang>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,23>>:-fno-experimental-new-constant-interpreter>")
+target_compile_options(alef PUBLIC ${alef_constexpr_flags})
+# The same flags put on its dependencies, in place of their own -- found
+# built here or installed -- so that whatever links it takes one set, its
+# own; said again in its installed package (EXTRA), for a consumer that finds
+# it there.
+set(alef_constexpr_on [=[
+foreach(dependency IN ITEMS @deps@)
+  if(TARGET ${dependency})
+    get_target_property(aliased ${dependency} ALIASED_TARGET)
+    if(aliased)
+      set(dependency ${aliased})
+    endif()
+    get_target_property(options ${dependency} INTERFACE_COMPILE_OPTIONS)
+    if(NOT options)
+      set(options "")
+    endif()
+    list(FILTER options EXCLUDE REGEX "constexpr-steps|new-constant-interpreter")
+    list(APPEND options @flags@)
+    set_target_properties(${dependency} PROPERTIES INTERFACE_COMPILE_OPTIONS "${options}")
+  endif()
+endforeach()
+]=])
+set(deps "splice")
+set(flags "")
+foreach(flag IN LISTS alef_constexpr_flags)
+  string(APPEND flags " \"${flag}\"")
+endforeach()
+string(CONFIGURE "${alef_constexpr_on}" alef_constexpr_on @ONLY)
+cmake_language(EVAL CODE "${alef_constexpr_on}")
 target_link_libraries(alef PUBLIC splice)
 
 # The names the targets used to have, each the one library now: what linked
@@ -218,5 +248,5 @@ if(ALEF_INSTALL)
   foreach(table IN LISTS alef_tables)
     list(APPEND alef_aliases alef_tables_${table})
   endforeach()
-  cme_install_package(alef ALIASES ${alef_aliases})
+  cme_install_package(alef ALIASES ${alef_aliases} EXTRA "${alef_constexpr_on}")
 endif()
