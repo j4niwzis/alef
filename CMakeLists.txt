@@ -28,7 +28,7 @@ set(SPLICE_CONSTEXPR_STEPS ${ALEF_CONSTEXPR_STEPS} CACHE STRING
   "clang's -fconstexpr-steps for splice, as alef sets it")
 cme_declare_port(NAME splice PROVIDES splice
   GITHUB_REPOSITORY j4niwzis/splice
-  GIT_TAG 6a070665884b39cac2b209d7c14dd91b34d994c6
+  GIT_TAG 477464d7aa200fec2aebce5daed40a6dbcbb07b1
   LICENSE GPL-3.0-only
   TARGETS splice)
 cme_options(splice "SPLICE_TESTS OFF")
