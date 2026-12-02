@@ -15,7 +15,7 @@ project(alef VERSION 0.1.1 LANGUAGES CXX)
 # The bound on the steps of one constant evaluation, for alef and for what
 # imports it: enough for the tables. The constexpr tests, which read whole
 # test files while compiled, ask for more.
-set(ALEF_CONSTEXPR_STEPS 100000000 CACHE STRING
+set(ALEF_CONSTEXPR_STEPS 300000000 CACHE STRING
   "clang's -fconstexpr-steps for alef and what imports it")
 
 # splice: the variant and the visiting, alef's one dependency -- with alef's
